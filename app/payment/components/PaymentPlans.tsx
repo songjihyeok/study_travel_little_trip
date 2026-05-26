@@ -1,9 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/app/lib/supabase/client";
-import { PaymentModal } from "./PaymentModal";
 
 interface Plan {
   label: string;
@@ -34,66 +31,34 @@ const PLANS: Plan[] = [
 
 export function PaymentPlans() {
   const router = useRouter();
-  const [userId, setUserId] = useState<string | null>(null);
-  const [userEmail, setUserEmail] = useState<string>("");
-  const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
-
-  useEffect(() => {
-    const supabase = createClient();
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user) {
-        setUserId(data.user.id);
-        setUserEmail(data.user.email ?? "");
-      }
-    });
-  }, []);
-
-  function handlePlanClick(plan: Plan) {
-    if (userId) {
-      setSelectedPlan(plan);
-    } else {
-      router.push("/login?redirectTo=/payment");
-    }
-  }
 
   return (
-    <>
-      <div className="grid gap-6 sm:grid-cols-3">
-        {/* 무료 플랜 */}
+    <div className="grid gap-6 sm:grid-cols-3">
+      {/* 무료 플랜 */}
+      <PlanCard
+        label="무료"
+        price="₩0"
+        period=""
+        features={["AI 여행 일정 월 1회", "기본 일정 저장", "광고 포함"]}
+        buttonLabel="무료로 시작하기"
+        onButtonClick={() => router.push("/login")}
+      />
+
+      {/* 유료 플랜 */}
+      {PLANS.map((plan) => (
         <PlanCard
-          label="무료"
-          price="₩0"
-          period=""
-          features={["AI 여행 일정 월 1회", "기본 일정 저장", "광고 포함"]}
-          buttonLabel="무료로 시작하기"
+          key={plan.label}
+          label={plan.label}
+          price={`₩${plan.amount.toLocaleString()}`}
+          period={plan.period}
+          regular={plan.regular}
+          features={plan.features}
+          featured={plan.featured}
+          buttonLabel="이 플랜으로 시작하기"
           onButtonClick={() => router.push("/login")}
         />
-
-        {/* 유료 플랜 */}
-        {PLANS.map((plan) => (
-          <PlanCard
-            key={plan.label}
-            label={plan.label}
-            price={`₩${plan.amount.toLocaleString()}`}
-            period={plan.period}
-            regular={plan.regular}
-            features={plan.features}
-            featured={plan.featured}
-            buttonLabel="이 플랜으로 시작하기"
-            onButtonClick={() => handlePlanClick(plan)}
-          />
-        ))}
-      </div>
-
-      {selectedPlan && userId && (
-        <PaymentModal
-          plan={selectedPlan}
-          userId={userId}
-          userEmail={userEmail}
-          onClose={() => setSelectedPlan(null)}
-        />
-      )}
-    </>
+      ))}
+    </div>
   );
 }
 
