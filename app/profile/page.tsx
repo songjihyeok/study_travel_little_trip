@@ -133,7 +133,6 @@ export default async function ProfilePage() {
             />
           </div>
           <ProfileForm
-            userId={user.id}
             initials={initials}
             initialDisplayName={displayName}
             initialAvatarUrl={avatarUrl}

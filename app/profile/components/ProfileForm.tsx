@@ -1,74 +1,21 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { createClient } from "@/app/lib/supabase/client";
+import { useState } from "react";
 
 interface ProfileFormProps {
-  userId: string;
   initials: string;
   initialDisplayName: string;
   initialAvatarUrl: string;
 }
 
 export function ProfileForm({
-  userId,
   initials,
   initialDisplayName,
   initialAvatarUrl,
 }: ProfileFormProps) {
   const [displayName, setDisplayName] = useState(initialDisplayName);
-  const [avatarUrl, setAvatarUrl] = useState(initialAvatarUrl);
+  const [avatarUrl] = useState(initialAvatarUrl);
   const [nameStatus, setNameStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const [avatarStatus, setAvatarStatus] = useState<"idle" | "uploading" | "error">("idle");
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const router = useRouter();
-
-  async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 2 * 1024 * 1024) {
-      setAvatarStatus("error");
-      setTimeout(() => setAvatarStatus("idle"), 3000);
-      return;
-    }
-
-    setAvatarStatus("uploading");
-    const ext = file.name.split(".").pop() ?? "jpg";
-    const path = `${userId}/${Date.now()}.${ext}`;
-
-    const supabase = createClient();
-    const { error: uploadError } = await supabase.storage
-      .from("avatars")
-      .upload(path, file, { upsert: true });
-
-    if (uploadError) {
-      setAvatarStatus("error");
-      setTimeout(() => setAvatarStatus("idle"), 3000);
-      return;
-    }
-
-    const { data } = supabase.storage.from("avatars").getPublicUrl(path);
-    const publicUrl = data.publicUrl;
-
-    const res = await fetch("/api/profile", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ avatar_url: publicUrl }),
-    });
-
-    if (res.ok) {
-      setAvatarUrl(publicUrl);
-      setAvatarStatus("idle");
-      router.refresh();
-    } else {
-      setAvatarStatus("error");
-      setTimeout(() => setAvatarStatus("idle"), 3000);
-    }
-
-    e.target.value = "";
-  }
 
   async function handleNameSubmit(e: React.SyntheticEvent) {
     e.preventDefault();
@@ -86,15 +33,9 @@ export function ProfileForm({
 
   return (
     <div className="space-y-6">
-      {/* 아바타 업로드 */}
+      {/* 아바타 */}
       <div className="flex flex-col items-center gap-2">
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={avatarStatus === "uploading"}
-          className="relative group w-20 h-20 rounded-full overflow-hidden focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)] focus:ring-offset-2"
-          aria-label="프로필 이미지 변경"
-        >
+        <div className="relative group w-20 h-20 rounded-full overflow-hidden">
           {avatarUrl ? (
             <img
               src={avatarUrl}
@@ -109,34 +50,14 @@ export function ProfileForm({
               {initials}
             </div>
           )}
-          <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity">
-            {avatarStatus === "uploading" ? (
-              <svg className="w-5 h-5 text-white animate-spin" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-            ) : (
-              <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-            )}
+          <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+            <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
           </div>
-        </button>
-        <span className="text-xs text-[var(--color-muted-foreground)]">
-          {avatarStatus === "uploading"
-            ? "업로드 중…"
-            : avatarStatus === "error"
-            ? "업로드 실패 (최대 2MB, 이미지만)"
-            : "클릭해서 이미지 변경"}
-        </span>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
-          className="hidden"
-          onChange={handleAvatarChange}
-        />
+        </div>
+        <span className="text-xs text-[var(--color-muted-foreground)]">이미지 변경</span>
       </div>
 
       {/* 이름 수정 */}
